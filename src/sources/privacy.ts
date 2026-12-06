@@ -8,9 +8,25 @@ export function anonymousJob(row: Record<string, unknown>): Record<string, unkno
       v.trim().replace(/,?\s+(?:inc\.?|llc|ltd\.?|limited|gmbh|corporation|corp\.?)$/i, ''),
     ])
     .sort((a, b) => b.length - a.length);
-  const names = [...new Set(identities)].map((identity) =>
-    identity.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'),
+  // Board slugs such as "attainpartners", "sixgeninc" or "canonical.com" must also hide the
+  // spaced display name ("Attain Partners", "SIXGEN", "Canonical") found in the job text.
+  const cores = [row.company, row.company_name, row.companySlug, row.company_slug]
+    .filter((v): v is string => typeof v === 'string' && !!v.trim())
+    .map((v) =>
+      v
+        .trim()
+        .toLowerCase()
+        .replace(/[.-](?:com|io|ai|co|dev|net|org|app|tech)$/, '')
+        .replace(/[^\p{L}\p{N}]+/gu, '')
+        .replace(/(?:inc|llc|ltd|limited|gmbh|corp|corporation)$/, ''),
+    )
+    .filter((core) => core.length >= 6);
+  const loose = [...new Set(cores)].map((core) =>
+    Array.from(core, (c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join("[\\s.&'’-]?"),
   );
+  const names = [...new Set(identities)]
+    .map((identity) => identity.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'))
+    .concat(loose);
   const employer = names.length
     ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${names.join('|')})(?![\\p{L}\\p{N}_])`, 'giu')
     : null;

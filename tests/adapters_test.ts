@@ -398,6 +398,43 @@ Deno.test(
 );
 
 Deno.test(
+  'public privacy normalization hides spaced employer names derived from board slugs',
+  async () => {
+    const { anonymousJob } = await import('../src/sources/privacy.ts');
+    const cases: [string, string, string][] = [
+      ['attainpartners', 'Attain Partners is hiring. Attain-Partners rocks.', 'attain'],
+      ['sixgeninc', 'SIXGEN’s mission is to deliver.', 'sixgen'],
+      ['canonical.com', "Scale Canonical's business with Canonical.", 'canonical'],
+      ['abinbev', 'About AB InBev AB InBev is the leading brewer.', 'inbev'],
+      ['pingidentity', 'At Ping Identity, we care.', 'identity'],
+    ];
+    for (const [company, description, forbidden] of cases) {
+      const cleaned = anonymousJob({
+        id: 'public-id',
+        company,
+        company_slug: company,
+        description,
+      });
+      const text = String(cleaned.description);
+      assert.ok(!text.toLowerCase().includes(forbidden), company);
+      assert.match(text, /\[company withheld\]/);
+    }
+    assert.equal(
+      anonymousJob({
+        id: 'public-id',
+        company: 'block',
+        description: 'Blockchain and block storage',
+      }).description,
+      'Blockchain and [company withheld] storage',
+    );
+    assert.equal(
+      anonymousJob({ id: 'public-id', company: 'sofi', description: 'so fi sofia' }).description,
+      'so fi sofia',
+    );
+  },
+);
+
+Deno.test(
   'source cursors and listing references validate bounds, filters and original sources before fetching',
   async () => {
     const { isExternal } = await import('../src/sources/index.ts');
