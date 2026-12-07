@@ -2,7 +2,7 @@
 
 _Your job search, with your AI assistant._
 
-<a href="https://hiddenjobs.dev/">
+<a href="https://hiddenjobs.dev/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=job_search_mcp">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/live-chat-dark.svg" />
     <img src="docs/live-chat.svg" alt="Live demo: Try the chat — no signup or MCP setup required." />
