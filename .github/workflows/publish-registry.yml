@@ -1,0 +1,35 @@
+name: Publish server metadata
+
+on:
+  push:
+    branches: [main]
+    paths: [server.json, .github/workflows/publish-registry.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish to the MCP Registry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Publish server.json
+        env:
+          REGISTRY: https://registry.modelcontextprotocol.io
+        run: |
+          oidc=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$REGISTRY" | jq -r .value)
+          echo "::add-mask::$oidc"
+          token=$(jq -n --arg t "$oidc" '{oidc_token: $t}' |
+            curl -fsS -H 'Content-Type: application/json' -d @- "$REGISTRY/v0.1/auth/github-oidc" |
+            jq -r .registry_token)
+          echo "::add-mask::$token"
+          status=$(curl -sS -o response.json -w '%{http_code}' -H "Authorization: Bearer $token" \
+            -H 'Content-Type: application/json' -d @server.json "$REGISTRY/v0.1/publish")
+          jq . response.json
+          test "$status" = 200 || jq -e '.detail // "" | test("duplicate version")' response.json
