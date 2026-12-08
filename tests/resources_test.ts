@@ -97,7 +97,7 @@ Deno.test(
 Deno.test('portable workflow instructions preserve facts, chosen CV version and user model', () => {
   assert(Object.keys(workflows).length === 15);
   const flow = getWorkflow('apply');
-  assert(flow?.version === '1.12.13');
+  assert(flow?.version === '1.12.14');
   assert(flow.instructions.includes('exact base CV version'));
   assert(flow.instructions.includes("user's own assistant"));
   assert(getWorkflow('unknown') === null);
@@ -117,12 +117,6 @@ Deno.test(
     const firstContext = initialized.result.instructions.slice(0, 512);
     for (const expected of ['named version', 'daily', 'native scheduler']) {
       assert(firstContext.includes(expected), `Missing early follow-up: ${expected}`);
-    }
-    const listed = await readRpc(await handler(rpc('tools/list', {}, '')));
-    for (const name of ['get_cv', 'get_document', 'render_document', 'open_application_link']) {
-      const tool = listed.result.tools.find((tool) => tool.name === name);
-      assert(tool?.description.includes('named'), `${name} must offer a concrete CV save`);
-      assert(tool?.description.includes('version'), `${name} must distinguish a CV version`);
     }
     for (const name of ['setup', 'search', 'apply', 'export', 'outcome']) {
       const prompt = await readRpc(await handler(rpc('prompts/get', { name }, '')));
@@ -160,9 +154,6 @@ Deno.test(
       'do not create both by default',
     ])
       assert(search.includes(rule), `Missing scheduling safeguard: ${rule}`);
-    const searchTool = listed.result.tools.find((tool) => tool.name === 'search_jobs');
-    assert(searchTool?.description.includes('native scheduler'));
-    assert(searchTool?.description.includes('unattended MCP calls'));
     assert.equal(calls, 0);
   },
 );
@@ -351,20 +342,7 @@ Deno.test(
     const tools = await readRpc(await handler(rpc('tools/list', {}, '')));
     const search = tools.result.tools.find((tool: { name: string }) => tool.name === 'search_jobs');
     assert(search);
-    assert(search.description.includes('Search all available sources by default'));
-    assert(!search.description.includes('If unclear, ask:'));
-    assert(search.description.includes('without asking the user to choose sources'));
-    assert(
-      search.description.includes(
-        '[hiddenjobs, jobicy, weworkremotely, remoteok, himalayas, itjobs, web]',
-      ),
-    );
-    assert(search.description.includes('until the user changes it'));
-    assert(
-      search.description.includes(
-        'All available sources means hiddenjobs, every integrated external provider and web',
-      ),
-    );
+    assert(search.description.includes('remoteok, himalayas, itjobs and web'));
     assert(Array.isArray(search.inputSchema.required));
     assert(search.inputSchema.required.includes('sources'));
   },
@@ -386,7 +364,7 @@ Deno.test(
         (tool: { name: string }) => tool.name === 'search_jobs',
       );
       assert(search);
-      const instructions: unknown[] = [initialized.result.instructions, search.description];
+      const instructions: unknown[] = [initialized.result.instructions];
       if (careerEnabled) {
         const guide = await readRpc(
           await handler(rpc('resources/read', { uri: 'hiddenjobs://guides/interview' }, '')),
@@ -454,7 +432,7 @@ Deno.test(
         (tool: { name: string }) => tool.name === 'search_jobs',
       );
       assert(initialized.result.instructions.includes(LANGUAGE_INSTRUCTIONS));
-      assert(search?.description.startsWith(LANGUAGE_INSTRUCTIONS));
+      assert(!search?.description.includes(LANGUAGE_INSTRUCTIONS));
       if (!careerEnabled) continue;
       for (const name of Object.keys(workflows)) {
         const prompt = await readRpc(await handler(rpc('prompts/get', { name }, '')));
@@ -511,7 +489,7 @@ Deno.test(
           { minimum: number; maximum: number; default: number }
         >
       ).limit;
-      assert(search.description.includes('not the number of offers to display'));
+      assert(search.description.includes('page size per source'));
       assert.equal(limit.minimum, 1);
       assert.equal(limit.maximum, 50);
       assert.equal(limit.default, 10);
@@ -562,7 +540,8 @@ Deno.test(
       const search = tools.result.tools.find(
         (tool: { name: string }) => tool.name === 'search_jobs',
       );
-      const texts = [initialized.result.instructions, search?.description ?? ''];
+      assert(search);
+      const texts = [initialized.result.instructions];
       if (careerEnabled)
         for (const name of Object.keys(workflows)) {
           const prompt = await readRpc(await handler(rpc('prompts/get', { name }, '')));
@@ -610,7 +589,8 @@ Deno.test(
       const search = tools.result.tools.find(
         (tool: { name: string }) => tool.name === 'search_jobs',
       );
-      const texts = [init.result.instructions, search?.description ?? ''];
+      assert(search);
+      const texts = [init.result.instructions];
       if (careerEnabled)
         for (const name of Object.keys(workflows)) {
           const prompt = await readRpc(await handler(rpc('prompts/get', { name }, '')));

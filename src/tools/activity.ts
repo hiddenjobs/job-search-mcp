@@ -57,7 +57,7 @@ export const learningTools: ToolDefinition[] = [
   define(
     'save_learning_plan',
     'Save learning plan',
-    'Save an assistant-written learning plan and user-reported progress.',
+    'Save a learning plan and the progress reported by the user.',
     { planId: id, data: obj, expectedRevision: revision, requestId: key },
     ['data', 'expectedRevision', 'requestId'],
     true,

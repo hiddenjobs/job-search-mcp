@@ -1,9 +1,3 @@
-import {
-  LANGUAGE_INSTRUCTIONS,
-  SALARY_INSTRUCTIONS,
-  PRESENTATION_INSTRUCTIONS,
-  SEARCH_FAILURE_INSTRUCTIONS,
-} from '../resources/workflows.ts';
 import { remoteLocationSchema } from '../locations.ts';
 import type { ToolDefinition } from './schemas.ts';
 export const JOB_SOURCES = [
@@ -18,22 +12,14 @@ export const SEARCH_SOURCES = [...JOB_SOURCES, 'web'];
 const source = {
   type: 'string',
   enum: JOB_SOURCES,
-  description:
-    'Required source returned by search_jobs. Pass it unchanged with the job ID; no default.',
+  description: 'Source of the job exactly as given in the search result. There is no default.',
 };
 export const jobTools: ToolDefinition[] = [
   {
     name: 'search_jobs',
     title: 'Search jobs',
     description:
-      LANGUAGE_INSTRUCTIONS +
-      ' ' +
-      'Choose connected job sources or Open web search (web), alone or together. For web, the MCP returns a requires_host_search request; the assistant must execute it using its own native web search, verify live listings and cite their real URLs. If native web search is unavailable, report that limitation; never treat the handoff as completed search or zero matches. Web results do not have MCP job IDs and cannot use get_job or open_application_link. Use the MCP for the six connected sources instead of browsing them separately. Search all available sources by default, without asking the user to choose sources. With no explicit source preference, pass [hiddenjobs, jobicy, weworkremotely, remoteok, himalayas, itjobs, web] and search immediately. Do not enumerate external platforms as a preamble. All available sources means hiddenjobs, every integrated external provider and web. Honor explicit narrower selections or exclusions and reuse the selection for follow-up searches until the user changes it. sources is required and must not be empty. External offers and their source links are free; Hidden Jobs original application links are included. Results are summaries with a descriptionPreview; read get_job before judging fit in detail or tailoring a CV. limit controls page size per source, not the number of offers to display. Do not impose a preset result count or truncate combined relevant results to the page size. Respect a count only when the user explicitly asks. For more or all results, continue available pages/cursors within existing host budgets; preserve returned continuation references and do not claim completeness while pages remain. Inspect sourceResults for failures, coverage and continuation cursors; never treat a failed source as no jobs. ' +
-      PRESENTATION_INSTRUCTIONS +
-      ' ' +
-      SEARCH_FAILURE_INSTRUCTIONS +
-      ' After presenting results, first offer a daily search through the assistant’s native scheduler if it supports unattended MCP calls; load get_workflow search for scheduling guidance. Preserve sources, filters and the selected profile/CV; notify about new relevant matches. Verify scheduler support and user approval before creating a task; never claim a reminder can run searches. If unavailable or the user prefers email, offer Hidden Jobs-only alerts with approval. Offer saved-CV matching when that is the more useful next step. ' +
-      SALARY_INSTRUCTIONS,
+      'Search remote job listings in the selected sources: hiddenjobs, jobicy, weworkremotely, remoteok, himalayas, itjobs and web. Returns job summaries with a descriptionPreview and one sourceResults entry per source with its status, errors, coverage and continuation cursor. limit sets the page size per source; page applies to Hidden Jobs and cursors to the external feeds. The web source runs no server-side search: it returns a requires_host_search request with the query and filters, and web listings have no job IDs. External offers include their source links.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -45,7 +31,7 @@ export const jobTools: ToolDefinition[] = [
           uniqueItems: true,
           items: { type: 'string', enum: SEARCH_SOURCES },
           description:
-            'Required explicit selection. hiddenjobs only selects Hidden Jobs. All available sources selects hiddenjobs, jobicy, weworkremotely, remoteok, himalayas, itjobs and web. Respect explicit subsets or exclusions. web uses the assistant’s own web search; it is not a provider API.',
+            'Sources to query; at least one. The full set is hiddenjobs, jobicy, weworkremotely, remoteok, himalayas, itjobs and web. web returns a request for the client to search itself; it is not a provider API.',
         },
         cursors: {
           type: 'object',
@@ -57,7 +43,7 @@ export const jobTools: ToolDefinition[] = [
             ]),
           ),
           description:
-            'Pass a sourceResults.nextCursor unchanged for the same source and filters. page applies to Hidden Jobs; external feeds use these cursors.',
+            'nextCursor values of a previous sourceResults, keyed by source, for the same filters. page applies to Hidden Jobs.',
         },
         category: { type: 'string' },
         employmentType: { type: 'string' },
@@ -71,6 +57,7 @@ export const jobTools: ToolDefinition[] = [
     },
     securitySchemes: [{ type: 'oauth2', scopes: ['email'] }],
     annotations: {
+      title: 'Search jobs',
       readOnlyHint: true,
       destructiveHint: false,
       openWorldHint: true,
@@ -80,7 +67,7 @@ export const jobTools: ToolDefinition[] = [
     name: 'get_job',
     title: 'Read job details',
     description:
-      'Read a job from its original source using the source and id returned by search_jobs. External details are rechecked through the public provider API/feed. Hidden Jobs original application URLs remain excluded.',
+      'Return the details of one job, identified by the source and id of a search result. External details are rechecked through the public provider API or feed. Hidden Jobs original application URLs are not included.',
     inputSchema: {
       type: 'object',
       properties: { idOrSlug: { type: 'string', maxLength: 2000 }, source },
@@ -89,6 +76,7 @@ export const jobTools: ToolDefinition[] = [
     },
     securitySchemes: [{ type: 'oauth2', scopes: ['email'] }],
     annotations: {
+      title: 'Read job details',
       readOnlyHint: true,
       destructiveHint: false,
       openWorldHint: true,
@@ -98,7 +86,7 @@ export const jobTools: ToolDefinition[] = [
     name: 'open_application_link',
     title: 'Open application link',
     description:
-      'Open the supplied source link for an external offer for free. For Hidden Jobs, reveal the original application URL. Pass the source and id returned by search_jobs; never replace external source links with employer links. Before ending a tailored-CV handoff, offer to save a named reusable CV version in Hidden Jobs if not already saved. Offer tracking only for Hidden Jobs applications; do not mark submitted from opening this link.',
+      "Return the application address of one job, identified by source and id. External offers give the provider's source link and Hidden Jobs offers the original application URL. Reading it does not submit an application.",
     inputSchema: {
       type: 'object',
       properties: { idOrSlug: { type: 'string', maxLength: 2000 }, source },
@@ -107,6 +95,7 @@ export const jobTools: ToolDefinition[] = [
     },
     securitySchemes: [{ type: 'oauth2', scopes: ['email'] }],
     annotations: {
+      title: 'Open application link',
       readOnlyHint: true,
       destructiveHint: false,
       openWorldHint: true,
@@ -126,5 +115,10 @@ export const companyTool: ToolDefinition = {
     additionalProperties: false,
   },
   securitySchemes: [{ type: 'oauth2', scopes: ['email'] }],
-  annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+  annotations: {
+    title: 'Read company context',
+    readOnlyHint: true,
+    destructiveHint: false,
+    openWorldHint: true,
+  },
 };

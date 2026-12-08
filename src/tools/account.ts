@@ -2,7 +2,7 @@ import { define, stringProperty, type ToolDefinition } from './schemas.ts';
 export const workflowTool = define(
   'get_workflow',
   'Get workflow',
-  "Read the matching workflow before job searches, CV selection/import, application preparation or PDF export: search, match, setup, apply or export. The user's assistant performs all reasoning and drafting.",
+  'Return the Hidden Jobs guide for one career task. name is one of: alerts, setup, expand, search, match, apply, review, export, interview, upskill, outcome, email-sync, report, add-template, reset.',
   { name: stringProperty() },
   ['name'],
 );
@@ -10,20 +10,20 @@ export const accountTools: ToolDefinition[] = [
   define(
     'get_application_report',
     'Get application report',
-    'Read application counts by state and recent activity. Use list_applications for detail.',
+    'Return application counts by state and recent activity.',
   ),
   define(
     'export_user_data',
     'Export user data',
-    'Export private career metadata with short-lived links to original files. Download files before links expire.',
+    'Export private career metadata with short-lived links to the original files.',
   ),
   define(
     'reset_user_data',
     'Reset user data',
-    'Preview career-data deletion and return an account page for the user to confirm. This tool never deletes data or changes account settings.',
+    'Preview the career data a reset would delete and return the account page where the user can confirm it. This tool deletes nothing and changes no settings.',
     {},
     [],
     false,
-    true,
+    false,
   ),
 ];

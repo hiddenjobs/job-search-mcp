@@ -28,7 +28,7 @@ const expectedVersion = {
   type: 'integer',
   minimum: 0,
   description:
-    'Last config.version from get_job_alerts; use 0 before the first alert. Reread after a conflict.',
+    'Current config.version of the account alerts, 0 before the first alert. A stale value is rejected.',
 };
 const fields = {
   name: { type: 'string', minLength: 1, maxLength: 80 },
@@ -58,7 +58,7 @@ export const alertTools: ToolDefinition[] = [
   define(
     'create_job_alert',
     'Create job alert',
-    'Create an email alert requested by the user, up to five per account. Requires confirmed email. Omitted filters match All; query defaults to empty and enabled defaults to true. Preserves the account’s global pause state.',
+    "Create an email job alert, up to five per account. Requires a confirmed account email. Omitted filters match All; query defaults to empty and enabled to true. The account's global pause state is kept.",
     { ...fields, expectedVersion },
     ['name', 'frequency', 'expectedVersion'],
     true,
@@ -66,7 +66,7 @@ export const alertTools: ToolDefinition[] = [
   define(
     'update_job_alert',
     'Update job alert',
-    'Change an existing alert’s name, query, filters, daily/weekly frequency or enabled state. Only supplied fields change. Requires confirmed email. Read get_job_alerts first.',
+    'Change the name, query, filters, daily or weekly frequency or enabled state of one email alert. Only supplied fields change. Requires a confirmed account email.',
     { alertId: id, ...fields, expectedVersion },
     ['alertId', 'expectedVersion'],
     true,
@@ -74,7 +74,7 @@ export const alertTools: ToolDefinition[] = [
   define(
     'delete_job_alert',
     'Delete job alert',
-    'Delete one saved alert after the user requests removal. Requires its UUID and the latest config.version. Available without Access; other alerts remain unchanged.',
+    'Delete one saved email alert by its ID, given the current config.version. Works without Access; other alerts are unchanged.',
     { alertId: id, expectedVersion },
     ['alertId', 'expectedVersion'],
     true,
@@ -91,7 +91,7 @@ export const alertTools: ToolDefinition[] = [
   define(
     'resume_job_alerts',
     'Resume job alerts',
-    'Reactivate saved email alerts when the user requests it, preserving each alert’s enabled state. Requires confirmed email and the latest config.version.',
+    "Reactivate paused email alerts, keeping each alert's enabled state. Requires a confirmed account email and the current config.version.",
     { expectedVersion },
     ['expectedVersion'],
     true,

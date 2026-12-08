@@ -12,7 +12,7 @@ export const STATUSES = [
 export const externalApplicationJob = {
   type: 'object',
   description:
-    'For provider offers use source and the exact opaque id from search_jobs. For web offers use source web, the verified public HTTPS url and title; optional fields must be observed, not inferred.',
+    'A job outside the Hidden Jobs catalogue. Provider offers take source and the exact opaque id of the search result. Web offers take source web, the public HTTPS url and the title; other fields are optional.',
   properties: {
     source: {
       type: 'string',
@@ -32,7 +32,7 @@ export const applicationsTools: ToolDefinition[] = [
   define(
     'list_applications',
     'List applications',
-    'List saved applications. Prepared does not mean submitted.',
+    'List saved applications, optionally by status. The status prepared means documents are ready but nothing was submitted.',
     {
       ...page,
       status: { type: 'string', enum: STATUSES },
@@ -51,7 +51,7 @@ export const applicationsTools: ToolDefinition[] = [
   define(
     'save_application',
     'Save application',
-    'Track an application from any source using an exact saved Hidden Jobs CV version. Provide exactly one of jobId (Hidden Jobs) or externalJob. Provider offers use externalJob source and opaque id; the server rereads their snapshot. Web offers use source web, verified public HTTPS url and title, with only observed optional facts. Read the offer, get_candidate_profile and list_cvs first; if no suitable CV exists, follow setup. This creates a saved draft, not a submission. Store the verified public HTTPS application form URL in data.applicationUrl once available so the user can continue from the dashboard. Do not invent URLs or store credentials, session tokens or temporary signed links. Verify the returned record and synchronize subsequent evidenced progress with update_application.',
+    'Create a draft application record for a job from any source, linked to one exact saved CV version. Takes exactly one of jobId (Hidden Jobs) or externalJob. data.applicationUrl can hold the public HTTPS application form address. Nothing is sent to an employer.',
     { jobId: id, externalJob: externalApplicationJob, cvVersionId: id, data: obj, requestId: key },
     ['cvVersionId', 'requestId'],
     true,
@@ -59,7 +59,7 @@ export const applicationsTools: ToolDefinition[] = [
   define(
     'update_application',
     'Update application',
-    'Update state, notes, next steps or final document references. Proactively synchronize verified progress during an authorized application workflow without another confirmation. Mark applied only with evidence of successful submission; a prepared form or attempted send is insufficient. Read get_application first, pass its revision and verify the saved result. Store minimal evidence references and notes. Save the verified public HTTPS application form URL in data.applicationUrl when available so the user can continue from the dashboard; never store credentials, session tokens or temporary signed links.',
+    'Update the status, notes, next steps or final document references of one application, given its current revision. The status applied means the application was submitted. data.applicationUrl can hold the public HTTPS application form address.',
     {
       applicationId: id,
       status: { type: 'string', enum: STATUSES },
