@@ -6,14 +6,14 @@ export const revision = {
   type: 'integer',
   minimum: 0,
   description:
-    'Last known revision; use 0 when creating a record. A conflict requires reading the record again.',
+    'Current revision of the record, 0 when creating one. A stale value is rejected as a conflict.',
 };
 export const key = {
   type: 'string',
   minLength: 8,
   maxLength: 100,
   description:
-    'Stable unique key for this intended write. Reuse it only when retrying the same arguments.',
+    'Unique key of this write. Repeating the same arguments with the same key applies it once.',
 };
 export const page = {
   page: { type: 'integer', minimum: 1, default: 1 },
@@ -25,7 +25,7 @@ export interface ToolDefinition {
   description: string;
   inputSchema: Record<string, unknown>;
   securitySchemes: unknown[];
-  annotations: Record<string, boolean>;
+  annotations: Record<string, boolean | string>;
   _meta?: Record<string, unknown>;
 }
 export const define = (
@@ -43,6 +43,7 @@ export const define = (
   inputSchema: { type: 'object', properties, required, additionalProperties: false },
   securitySchemes: [{ type: 'oauth2', scopes: ['email'] }],
   annotations: {
+    title,
     readOnlyHint: !write,
     destructiveHint: destructive,
     idempotentHint: !write || !!properties.requestId,

@@ -8,7 +8,7 @@ export const profileTools: ToolDefinition[] = [
   define(
     'save_candidate_profile',
     'Save candidate profile',
-    'Save only profile information confirmed by the user. Preserve unknown facts as unknown.',
+    'Save candidate profile facts and preferences. Unknown facts can be left out.',
     { profile: obj, expectedRevision: revision, requestId: key },
     ['profile', 'expectedRevision', 'requestId'],
     true,

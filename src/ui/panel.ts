@@ -11,7 +11,7 @@ export const uploadCvTool = {
   ...define(
     'upload_cv',
     'Upload CV',
-    'Upload an original PDF or DOCX through the visual panel. In terminal clients, open the returned short-lived uploadUrl in a browser. The user selects the file and confirms saving a new CV. Never send file bytes through the model. Wait for the user; then call get_cv_upload with sessionId to verify the saved CV. Do not claim success merely because a link was created.',
+    'Create a short-lived upload panel, plus an uploadUrl for terminal clients, where the user selects an original PDF or DOCX and confirms saving it as a new CV. Nothing is saved until the user confirms, and file bytes are not sent through the conversation.',
     { name: { type: 'string', maxLength: 200 } },
     [],
     true,
@@ -22,7 +22,7 @@ export const uploadCvTool = {
 export const cvUploadStatusTool = define(
   'get_cv_upload',
   'Get CV upload status',
-  'After the user confirms uploading through upload_cv, check this sessionId for a saved CV and exact version. Do not poll while the user is choosing a file. Only the connected account can read its own session.',
+  'Return the status of a CV upload session and, once saved, the CV and version. Only the account that created the session can read it.',
   { sessionId: id },
   ['sessionId'],
 );

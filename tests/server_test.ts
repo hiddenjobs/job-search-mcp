@@ -28,6 +28,25 @@ Deno.test('discovery preserves the public capabilities and the career feature fl
       for (const hint of ['readOnlyHint', 'destructiveHint', 'openWorldHint']) {
         assert.equal(typeof tool.annotations[hint], 'boolean', `${tool.name}.${hint}`);
       }
+      assert.equal(tool.annotations.title, tool.title, tool.name);
+      assert(
+        !(tool.annotations.readOnlyHint && tool.annotations.destructiveHint),
+        `${tool.name} cannot be both read-only and destructive`,
+      );
+      // Descriptions state what a tool does; usage guidance lives in instructions and workflows.
+      const others = listed.result.tools.filter((other) => other.name !== tool.name);
+      for (const other of others) {
+        assert(
+          !new RegExp(`\\b${other.name}\\b`).test(JSON.stringify(tool)),
+          `${tool.name} refers to ${other.name}`,
+        );
+      }
+      assert(
+        !/\b(never|always|do not|you must|offer to|proactively)\b/i.test(
+          JSON.stringify(tool.description),
+        ),
+        `${tool.name} instructs the model`,
+      );
     }
     assert(
       listed.result.tools.every(
