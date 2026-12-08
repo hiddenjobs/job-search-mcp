@@ -4,7 +4,7 @@ import { SOURCE_LIMITS, providers, type ExternalJob, type Source } from './schem
 import { record, text, strings, encode, sourceUrl, type Row } from './validation.ts';
 
 const entity = (value: string) =>
-  value.replace(/&(?:amp|lt|gt|quot|apos|nbsp);|&#(?:x[0-9a-f]+|\d+);/gi, (match) => {
+  value.replace(/&(?:[a-z]+);|&#(?:x[0-9a-f]+|\d+);/gi, (match) => {
     const named: Record<string, string> = {
       '&amp;': '&',
       '&lt;': '<',
@@ -12,13 +12,29 @@ const entity = (value: string) =>
       '&quot;': '"',
       '&apos;': "'",
       '&nbsp;': ' ',
+      '&hellip;': '…',
+      '&ndash;': '–',
+      '&mdash;': '—',
+      '&lsquo;': '‘',
+      '&rsquo;': '’',
+      '&ldquo;': '“',
+      '&rdquo;': '”',
+      '&bull;': '•',
     };
     if (Object.hasOwn(named, match.toLowerCase())) return named[match.toLowerCase()];
+    if (!match.startsWith('&#')) return match;
     const n = match.toLowerCase().startsWith('&#x')
       ? parseInt(match.slice(3, -1), 16)
       : Number(match.slice(2, -1));
     return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
   });
+/** Remote OK serves some UTF-8 text decoded as Latin-1 (for example "â\u0080\u0099"). */
+const mojibake = (value: string) =>
+  value.replace(
+    /[\u00c2-\u00df][\u0080-\u00bf]|[\u00e0-\u00ef][\u0080-\u00bf]{2}|[\u00f0-\u00f4][\u0080-\u00bf]{3}/g,
+    (match) =>
+      new TextDecoder().decode(Uint8Array.from(match, (character) => character.charCodeAt(0))),
+  );
 export function parseFeed(
   xml: string,
   source: 'weworkremotely' | 'itjobs' = 'weworkremotely',
@@ -114,7 +130,9 @@ function salary(row: Row, source: Source): string {
 export function normalize(source: Source, value: unknown): ExternalJob | null {
   const row = record(value);
   if (source === 'itjobs' && row.workModel !== 'Remoto') return null;
-  const title = (text(row.jobTitle) || text(row.position) || text(row.title)).trim();
+  const clean = (field: unknown) =>
+    entity(source === 'remoteok' ? mojibake(text(field)) : text(field));
+  const title = clean(text(row.jobTitle) || text(row.position) || text(row.title)).trim();
   const nativeId =
     (typeof row.id === 'number' && row.id ? String(row.id) : text(row.id)) ||
     text(row.guid) ||
@@ -140,14 +158,13 @@ export function normalize(source: Source, value: unknown): ExternalJob | null {
     id: nativeId,
     title,
     company: text(row.companyName) || text(row.company),
-    description: (text(row.jobDescription) || text(row.description)).slice(
+    description: clean(text(row.jobDescription) || text(row.description)).slice(
       0,
       SOURCE_LIMITS.descriptionLength,
     ),
-    descriptionPreview: (text(row.jobExcerpt) || text(row.excerpt) || text(row.description)).slice(
-      0,
-      SOURCE_LIMITS.previewLength,
-    ),
+    descriptionPreview: clean(
+      text(row.jobExcerpt) || text(row.excerpt) || text(row.description),
+    ).slice(0, SOURCE_LIMITS.previewLength),
     location,
     category: strings(row.jobIndustry ?? row.categories).join(', ') || text(row.category),
     employmentType: strings(row.jobType).join(', ') || text(row.employmentType),

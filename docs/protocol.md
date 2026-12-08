@@ -19,7 +19,11 @@ Authorization: Bearer <oauth-access-token>
 ```
 
 For account connections, your MCP client manages sign-in and supplies the access token.
-Initialization and tool discovery are available without signing in; tool calls require access.
+Initialization and tool discovery are available without signing in. Tool calls require access,
+except a short preview on the hosted endpoint: `search_jobs` returns up to 5 Hidden Jobs matches
+and `get_job` reads a Hidden Jobs offer, both without application links. Further pages, other
+sources and every other tool return the sign-in challenge. The preview is rate limited. Self-hosted
+adapters offer it only when they provide the `preview` executor.
 
 ## Connection discovery
 
