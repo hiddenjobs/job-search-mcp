@@ -12,6 +12,14 @@ import {
 import { careerResources, isSharedResource } from './resources/index.ts';
 import { getTools } from './tools/index.ts';
 import { validateCareerArguments as validateArguments } from './tools/validation.ts';
+import {
+  PREVIEW_DESCRIPTION,
+  PREVIEW_TOOLS,
+  previewArguments,
+  previewSearch,
+  summarizeSearch,
+  withoutRepeatedText,
+} from './results.ts';
 
 export type ExecuteTool = (
   token: string,
@@ -19,8 +27,17 @@ export type ExecuteTool = (
   args: Record<string, unknown>,
 ) => Promise<unknown>;
 
+/** Optional host executor for public job reads without an account. It owns rate limiting. */
+export type PreviewTool = (
+  name: string,
+  args: Record<string, unknown>,
+  request: Request,
+  meta: Record<string, unknown>,
+) => Promise<unknown>;
+
 interface HandlerOptions {
   execute: ExecuteTool;
+  preview?: PreviewTool;
   metadataUrl?: string;
   careerEnabled?: boolean;
   uploadOrigins?: string[];
@@ -47,11 +64,28 @@ const toolError = (message: string, status: number, code: string) => ({
 /** HTTP/JSON-RPC transport. The REST backend owns all account authorization. */
 export function createMcpHandler({
   execute,
+  preview,
   metadataUrl = RESOURCE_METADATA,
   careerEnabled = true,
   uploadOrigins,
 }: HandlerOptions) {
-  const tools = getTools(careerEnabled);
+  const tools = getTools(careerEnabled).map((tool) =>
+    preview && PREVIEW_TOOLS.includes(tool.name)
+      ? {
+          ...tool,
+          description: tool.description + PREVIEW_DESCRIPTION,
+          securitySchemes: [{ type: 'noauth' }, ...tool.securitySchemes],
+        }
+      : tool,
+  );
+  const success = (id: unknown, data: unknown) => {
+    const wrapped = { data };
+    return response(id, {
+      isError: false,
+      content: [{ type: 'text', text: JSON.stringify(wrapped) }],
+      structuredContent: wrapped,
+    });
+  };
   const denied = (id: unknown, failure: CareerError) => {
     const www = `Bearer resource_metadata="${metadataUrl}", error="${
       failure.status === 403 ? 'insufficient_scope' : 'invalid_token'
@@ -167,10 +201,24 @@ export function createMcpHandler({
         .get('authorization')
         ?.match(/^Bearer\s+([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i)?.[1] ?? '';
     const sharedRead = resourceRead && isSharedResource(uri);
-    if (!sharedRead && !token) {
+    const previewInput =
+      preview && !resourceRead && !request.headers.has('authorization')
+        ? previewArguments(name, args)
+        : null;
+    if (!sharedRead && !token && !previewInput) {
       return denied(id, new CareerError('invalid', 'Authorization required.', 401));
     }
     try {
+      if (preview && previewInput) {
+        const meta = record(params._meta) ? params._meta : {};
+        const data = await preview(name, previewInput, request, meta);
+        return success(
+          id,
+          name === 'search_jobs'
+            ? previewSearch(data, args.sources as string[], previewInput.limit as number)
+            : withoutRepeatedText(data),
+        );
+      }
       if (resourceRead) {
         return response(
           id,
@@ -203,12 +251,15 @@ export function createMcpHandler({
           structuredContent: session,
         });
       }
-      const wrapped = { data: await execute(token, name, args) };
-      return response(id, {
-        isError: false,
-        content: [{ type: 'text', text: JSON.stringify(wrapped) }],
-        structuredContent: wrapped,
-      });
+      const data = await execute(token, name, args);
+      return success(
+        id,
+        name === 'search_jobs'
+          ? summarizeSearch(data)
+          : name === 'get_job'
+            ? withoutRepeatedText(data)
+            : data,
+      );
     } catch (caught) {
       const failure =
         caught instanceof CareerError

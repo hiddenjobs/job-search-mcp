@@ -166,6 +166,8 @@ or application.
 
 Search explicitly selected sources. External provider links are free; Hidden Jobs original application URLs remain excluded. See [job sources](job-sources.md) for attribution, coverage and pagination.
 
+Each result is a summary with a `descriptionPreview`; use [`get_job`](#get_job) for the full text.
+
 | Argument         | Type    | Required | Constraints / notes                                                                                                                                                                                          |
 | ---------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `sources`        | array   | Yes      | Nonempty, unique selection: hiddenjobs, jobicy, weworkremotely, remoteok, himalayas, itjobs. No default.                                                                                                     |
