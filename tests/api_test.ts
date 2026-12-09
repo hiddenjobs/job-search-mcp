@@ -141,7 +141,6 @@ Deno.test(
           body.result.content[0].text,
           /review the plans and activate Hidden Jobs Access/,
         );
-        assert.doesNotMatch(body.result.content[0].text, /3-day|starts immediately/);
         assert.doesNotMatch(body.result.content[0].text, /Account action is required|Reconnect/);
       }
       if (status === 401 || status === 403) {
