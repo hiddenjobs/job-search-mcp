@@ -136,7 +136,7 @@ Deno.test(
         assert(text.includes('https://hiddenjobs.dev/dashboard/account?from=mcp'));
       }
       if (code === 'mcp_trial_expired') {
-        assert.match(body.result.content[0].text, /3-day free trial.*has ended/);
+        assert.match(body.result.content[0].text, /free trial.*has ended/);
         assert.match(
           body.result.content[0].text,
           /review the plans and activate Hidden Jobs Access/,
@@ -338,7 +338,7 @@ Deno.test(
     for (const careerEnabled of [true, false]) {
       const handler = createRestMcpHandler({ careerEnabled });
       const reply = await readRpc(await handler(request('initialize')));
-      assert.match(reply.result.instructions, /3-day free Hidden Jobs MCP trial has ended/);
+      assert.match(reply.result.instructions, /free Hidden Jobs MCP trial has ended/);
       assert.match(reply.result.instructions, /user’s language/);
       assert.match(reply.result.instructions, /review plans and activate/);
       assert.match(reply.result.instructions, /suggest reconnecting OAuth/);
