@@ -15,6 +15,39 @@ Ask **“Search Hidden Jobs for three backend jobs and show the job titles.”**
 up to five Hidden Jobs matches without application links. A successful preview does not confirm
 that your account is connected.
 
+### Decide which job is worth your time
+
+Try this in a client that supports previews. Replace Spain and backend with your own location
+and field. You can compare roles before sharing a CV.
+
+> I live in Spain and build backend services in Python. Search only Hidden Jobs for up to three
+> remote backend roles available from Spain. Read each job description. Show me a table with
+> location restrictions, one required skill and any published salary. Mark missing details as
+> unknown. Flag conflicting location rules. Which role should I check first, and what question
+> should I ask the recruiter? Don't access my files, save anything or apply.
+
+For a client integration, call [search_jobs](tool-reference.md#search_jobs) with
+`{"sources":["hiddenjobs"],"query":"backend","remoteLocation":"ES","limit":3}`.
+For each match, pass its own `source` and `id` to [get_job](tool-reference.md#get_job).
+For example, with a structured search result in JavaScript:
+
+```js
+const details = result.structuredContent.data.jobs.map(({ source, id }) => ({
+  name: 'get_job',
+  arguments: { source, idOrSlug: id },
+}));
+```
+
+These are request parameters. Send each through `tools/call`. If there are no matches, ask
+before widening the location filter.
+
+After connecting, pick a role and [choose a saved CV](career-workspace.md). For example:
+
+> Compare the second role with my saved CV “Backend English”, version 3. If you can't find
+> that version, stop and ask me. Quote evidence for each match and list gaps. Draft one
+> opening paragraph here using only verified experience. Wait for my review before saving
+> anything or taking any other action.
+
 ## ChatGPT and graphical clients
 
 Add a custom remote MCP server, enter the URL above and select OAuth. Complete sign-in in your
