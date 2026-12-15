@@ -30,7 +30,7 @@ For Cursor, add this configuration to `.cursor/mcp.json`:
 }
 ```
 
-See [Cursor configuration](https://prod.cursor.com/help/customization/mcp) and
+See [Cursor configuration](https://cursor.com/guides/coding-agent-mcp) and
 [ChatGPT connection guidance](https://developers.openai.com/api/docs/mcp).
 
 ## Claude Code
