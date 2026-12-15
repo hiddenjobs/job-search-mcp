@@ -9,6 +9,12 @@ Authentication: OAuth
 Add Hidden Jobs to your AI assistant, sign in with your Hidden Jobs account and approve the
 connection.
 
+## Try a search before signing in
+
+Ask **“Search Hidden Jobs for three backend jobs and show the job titles.”** A preview can show
+up to five Hidden Jobs matches without application links. A successful preview does not confirm
+that your account is connected.
+
 ## ChatGPT and graphical clients
 
 Add a custom remote MCP server, enter the URL above and select OAuth. Complete sign-in in your
@@ -75,6 +81,21 @@ the source link for the best match.”
 
 Your client can search and read job details after connecting. Retrieving an application link
 for a Hidden Jobs offer requires account access. External provider links are free. Specify the sources to search, for example “Use Hidden Jobs and Jobicy.”
+
+## Reconnect an existing account
+
+If your assistant keeps asking you to sign in or returns `401`, try these steps.
+
+1. Disconnect Hidden Jobs in the affected client. If the old connection still appears and sign-in
+   keeps failing, remove that server entry from the client. Keep your Hidden Jobs account.
+2. Add `https://hiddenjobs.dev/mcp` again with OAuth if you removed the entry. Sign in with the
+   same account you used to save your CVs and approve access in the browser.
+3. Ask your assistant **“Use Hidden Jobs to check whether I have saved CVs. Return only
+   yes or no on success.”** This checks account access without changing your files. The tool may
+   report no CVs. If you expected saved CVs, check which account you signed in with.
+
+If the tool returns `402`, follow the account settings link in the response. Repeating sign-in
+will not change account access.
 
 ## Troubleshooting
 
