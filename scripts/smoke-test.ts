@@ -17,6 +17,7 @@ interface Options {
   resource?: string;
   token?: string;
   checkApplicationLink?: boolean;
+  checkPreview?: boolean;
 }
 
 export async function runSmoke(options: Options) {
@@ -63,7 +64,8 @@ export async function runSmoke(options: Options) {
     name: 'search_jobs',
     arguments: { sources: ['hiddenjobs'], query: 'typescript', remoteLocation: 'EUROPE', limit: 1 },
   };
-  const denied = await call('tools/call', params);
+  // Search can succeed without OAuth. Only a private operation tests the challenge.
+  const denied = await call('tools/call', { name: 'list_cvs', arguments: {} });
   assert(
     denied.response.status === 401 && denied.result.isError === true,
     'Expected unauthorized challenge',
@@ -93,6 +95,34 @@ export async function runSmoke(options: Options) {
     Array.isArray(metadata.scopes_supported) && metadata.scopes_supported.includes('email'),
     'Missing identity scope',
   );
+  const assertPublic = (job: Record<string, unknown>) => {
+    for (const key of ['url', 'application_url', 'source_url']) {
+      assert(!(key in job), `Public job exposed ${key}`);
+    }
+  };
+  if (options.checkPreview) {
+    const preview = await call('tools/call', params);
+    assert(preview.response.ok && preview.result.isError === false, 'Preview search failed');
+    const data = object(object(preview.result.structuredContent).data);
+    assert(
+      data.preview && Array.isArray(data.jobs) && data.jobs.length === 1,
+      'Expected one preview match',
+    );
+    const job = object(data.jobs[0]);
+    assertPublic(job);
+    assert(
+      job.source === 'hiddenjobs' && typeof job.id === 'string' && job.id.length > 0,
+      'Invalid preview identity',
+    );
+    const read = await call('tools/call', {
+      name: 'get_job',
+      arguments: { source: job.source, idOrSlug: job.id },
+    });
+    assert(read.response.ok && read.result.isError === false, 'Preview detail failed');
+    const detail = object(object(read.result.structuredContent).data);
+    assertPublic(detail);
+    assert(detail.id === job.id && detail.source === job.source, 'Preview detail mismatch');
+  }
   if (!options.token) return { authenticated: false, applicationLink: false };
 
   const search = await call('tools/call', params, options.token);
@@ -102,11 +132,6 @@ export async function runSmoke(options: Options) {
   const jobs = jobData.map(object);
   const first = jobs[0];
   assert(typeof first.id === 'string', 'Job ID is missing');
-  const assertPublic = (job: Record<string, unknown>) => {
-    for (const key of ['url', 'application_url', 'source_url']) {
-      assert(!(key in job), `Public job exposed ${key}`);
-    }
-  };
   jobs.forEach(assertPublic);
   const detail = await call(
     'tools/call',
@@ -142,7 +167,9 @@ if (import.meta.main) {
   if (file && (!token || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))) {
     throw new Error('The OAuth token file must contain one access token');
   }
+  const checkPreview = Deno.env.get('CHECK_PREVIEW') === 'true';
   const result = await runSmoke({
+    checkPreview,
     url: Deno.env.get('HIDDEN_JOBS_MCP_URL') ?? MCP_RESOURCE,
     resource: Deno.env.get('MCP_RESOURCE_URL') ?? MCP_RESOURCE,
     token,
@@ -154,5 +181,6 @@ if (import.meta.main) {
       ? 'Authenticated search and detail passed.'
       : 'Authenticated tool calls were not run.',
   );
+  if (checkPreview) console.log('Preview search and matching detail passed.');
   if (result.applicationLink) console.log('Application-link access check passed.');
 }

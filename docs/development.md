@@ -65,6 +65,19 @@ Check initialization, schemas, OAuth resource metadata and the unauthenticated c
 deno task smoke
 ```
 
+The default check requests `list_cvs` without credentials and expects an OAuth challenge.
+It uses no preview searches. To check a public preview as well, run this from a clean shell
+without a token file configured:
+
+```bash
+CHECK_PREVIEW=true deno task smoke
+```
+
+This uses up to two preview calls. It looks for one TypeScript role in Europe and checks that
+the detail matches the search result by source and ID. An empty search cannot verify a detail.
+A successful preview says nothing about your account. For sign-in problems, see
+[Reconnect an existing account](client-configuration.md#reconnect-an-existing-account).
+
 This read-only check reports whether authenticated tool calls were exercised. For an authenticated
 check, complete OAuth in your client and store a current token in a private file outside the
 repository:
