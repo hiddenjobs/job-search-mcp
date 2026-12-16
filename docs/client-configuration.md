@@ -41,6 +41,9 @@ const details = result.structuredContent.data.jobs.map(({ source, id }) => ({
 These are request parameters. Send each through `tools/call`. If there are no matches, ask
 before widening the location filter.
 
+Building an integration? [Run the preview check](development.md#check-a-hosted-connection)
+to verify a search and its matching detail without a CV or a token.
+
 After connecting, pick a role and [choose a saved CV](career-workspace.md). For example:
 
 > Compare the second role with my saved CV “Backend English”, version 3. If you can't find

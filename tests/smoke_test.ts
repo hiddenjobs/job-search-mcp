@@ -6,6 +6,8 @@ Deno.test(
   'smoke check exercises discovery, OAuth metadata, search, detail and application access',
   async () => {
     let subscribed = false;
+    let previews = 0;
+    let mismatch = false;
     const server = Deno.serve(
       {
         hostname: '127.0.0.1',
@@ -24,6 +26,13 @@ Deno.test(
           });
         }
         return createRestMcpHandler({
+          preview: (name, args) => {
+            previews++;
+            const job = { id: UUID, source: 'hiddenjobs' };
+            if (name === 'search_jobs') return Promise.resolve({ jobs: [job] });
+            assert.equal(args.idOrSlug, UUID);
+            return Promise.resolve(mismatch ? { ...job, id: 'wrong' } : job);
+          },
           metadataUrl: new URL('/metadata', request.url).href,
           fetcher: (input) => {
             const path = new URL(input instanceof Request ? input.url : input).pathname;
@@ -51,6 +60,14 @@ Deno.test(
         authenticated: false,
         applicationLink: false,
       });
+      assert.equal(previews, 0);
+      await runSmoke({ url, resource: url, checkPreview: true });
+      assert.equal(previews, 2);
+      mismatch = true;
+      await assert.rejects(
+        runSmoke({ url, resource: url, checkPreview: true }),
+        /Preview detail mismatch/,
+      );
       for (const access of [false, true]) {
         subscribed = access;
         assert.deepEqual(
