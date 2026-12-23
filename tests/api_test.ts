@@ -344,3 +344,30 @@ Deno.test(
     }
   },
 );
+
+Deno.test('default CV conflicts point to the profile without retrying the write', async () => {
+  let writes = 0;
+  const handler = createRestMcpHandler({
+    fetcher: () => {
+      writes++;
+      return Promise.resolve(Response.json({ code: 'revision_conflict' }, { status: 409 }));
+    },
+  });
+  const list = await readRpc(await handler(request('tools/list')));
+  const tool = list.result.tools.find((t) => t.name === 'set_default_cv');
+  assert(tool);
+  assert.match(tool.description, /candidate profile revision/);
+  const fields = tool.inputSchema.properties as Record<string, { description: string }>;
+  assert.match(fields.expectedRevision.description, /candidate profile revision.*0/);
+  const { result } = await readRpc(
+    await handler(
+      request('tools/call', {
+        name: tool.name,
+        arguments: { cvId: uuid, expectedRevision: 1, requestId: uuid },
+      }),
+    ),
+  );
+  assert.equal(result.structuredContent.status, 409);
+  assert.match(result.content[0].text, /get_candidate_profile.*requestId/);
+  assert.equal(writes, 1);
+});
