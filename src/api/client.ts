@@ -120,7 +120,10 @@ export function createRestClient(
             'Account action is required. Visit https://hiddenjobs.dev/dashboard/account?from=mcp.',
           mcp_trial_expired: MCP_TRIAL_EXPIRED_MESSAGE,
           insufficient_scope: 'This connection does not have the required permission.',
-          revision_conflict: 'This record changed. Read it again before saving.',
+          revision_conflict:
+            name === 'set_default_cv'
+              ? 'Call get_candidate_profile again and review the current default. If the change is still needed, use data.revision (0 for a null profile) and a new requestId.'
+              : 'This record changed. Read it again before saving.',
           not_found: 'The requested record was not found.',
           invalid_arguments: 'Invalid operation arguments.',
           invalid_remote_location: remoteLocationError,

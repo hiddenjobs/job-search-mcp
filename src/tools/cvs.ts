@@ -49,8 +49,16 @@ export const cvsTools: ToolDefinition[] = [
   define(
     'set_default_cv',
     'Set default CV',
-    'Choose the default CV. Existing applications retain their selected version.',
-    { cvId: id, expectedRevision: revision, requestId: key },
+    'Choose the default CV using the current candidate profile revision. Existing applications retain their selected version.',
+    {
+      cvId: id,
+      expectedRevision: {
+        ...revision,
+        description:
+          'Current candidate profile revision (data.revision), or 0 for a null profile. The CV revision is unrelated.',
+      },
+      requestId: key,
+    },
     ['cvId', 'expectedRevision', 'requestId'],
     true,
   ),
